@@ -2,6 +2,20 @@ local _, addon = ...
 
 addon.ReleaseNotes = {}
 local releases = {
+    ["1.2.3"] = {
+        deDE = "- PopUp für das Tutorial entfernt. Stattdessen, Chatlink für das Tutorial, beim Einloggen, bis ihr das Einführungstutorial mit einem Charakter abgeschlossen habt.\n"
+            .. "- Tutorials können nun jederzeit unterbrochen und später an dieser Stelle fortgesetzt werden. \n"
+            .. "- Buffs und Debuffs können jetzt bis zu 30 Tage laufen.\n"
+            .. "- Ein Fehler wurde behoben, wenn man keine Dauer bei Buffs und Debuffs angab.",
+        enUS = "- Removed the automatic tutorial popup. Instead, you'll see a tutorial link in chat when you log in until you finish the introductory tutorial on one of your characters.\n"
+            .. "- You can now leave a tutorial at any time and pick up where you left off.\n"
+            .. "- Buffs and debuffs can now last up to 30 days.\n"
+            .. "- Fixed an error when no duration was entered for a buff or debuff.",
+        frFR = "- La fenêtre du tutoriel ne s'ouvre plus automatiquement. À la place, un lien apparaît dans le chat à chaque connexion, jusqu'à ce que vous terminiez le tutoriel d'introduction avec l'un de vos personnages.\n"
+            .. "- Vous pouvez maintenant interrompre un tutoriel à tout moment et reprendre là où vous en étiez.\n"
+            .. "- Les buffs et debuffs peuvent maintenant durer jusqu'à 30 jours.\n"
+            .. "- Correction d'une erreur quand aucune durée n'était indiquée pour un buff ou un debuff.",
+    },
     ["1.2.2"] = {
         enUS = "- Hotfix: Fixed an issue where message IDs could cause an integer overflow",
         deDE = "- Hotfix: Einen Fehler behoben, wo Nachrichten-IDs zu einem Integer overflow führen konnten",

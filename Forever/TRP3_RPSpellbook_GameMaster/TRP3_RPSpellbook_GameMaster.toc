@@ -8,7 +8,7 @@
 ## Notes: Run roleplay encounters.
 ## Notes-deDE: Rollenspielkämpfe leiten.
 ## Author: Duschgell, Codex
-## Version: 1.2.2
+## Version: 1.2.3
 ## RequiredDeps: TRP3_RPSpellbook
 
 Modules\GameMasterBootstrap.lua
