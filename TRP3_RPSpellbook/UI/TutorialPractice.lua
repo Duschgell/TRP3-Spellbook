@@ -528,7 +528,7 @@ function practice.Rewind(snapshot)
     end
     for _, key in ipairs(replayKeys) do state[key] = copy(snapshot.values[key]) end
     addon.GameMasterService.SetOrderLocked(snapshot.orderLocked)
-    state.previous, suspended = snapshot.previous, false
+    state.previous, suspended = snapshot.previous or state.previous, false
     for key, saved in pairs(snapshot.windows) do
         local window = frame(key)
         if saved.shown and (key == "control" or key == "overview" or key == "book" or key == "action") then open(key) end

@@ -1660,6 +1660,7 @@ addon.Localization.Register("deDE", {
 
     TUTORIAL_WELCOME_TEXT = "Danke, dass du TRP3 Spellbook installiert hast. Dieses Addon ist ziemlich umfangreich und kann anfangs überwältigend sein. Daher gibt es eine Reihe von kleinen Tutorials, um dir den Start so einfach wie möglich zu machen. Für weitere Hilfe oder offene Fragen, schaue dir bitte die Guides auf der Curse Forge Seite an, sonst zögere nicht direkt zu fragen! Aber gut, genug Einführung, in diesem Einführungstutorial gehen wir die Grundlagen durch und du erstellst deinen ersten Zauber. Ich wünsche dir viel Spaß mit TRP3 Spellbook <3",
     TUTORIAL_WELCOME_TITLE = "Willkommen bei deinem Zauberbuch!",
+    TUTORIAL_WELCOME_LINK = "Einführungstutorial",
 
     TUTORIAL_WINDOWS_TEXT = "Minimiere das markierte Fenster mit - und klappe es wieder auf mit + . Sollten Fenster verschwinden oder anderweitige Probleme haben holst du sie in den Einstellungen über „Rundenfenster wiederherstellen“ zurück.",
     TUTORIAL_WINDOWS_TITLE = "Du siehst nichts?",

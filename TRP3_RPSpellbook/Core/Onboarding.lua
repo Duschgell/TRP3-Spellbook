@@ -10,7 +10,8 @@ local definitions = {
     npc = { titleKey = "TUTORIAL_NPC", optionalModule = "npc" },
 }
 local tours, active = {}, nil
-local deferred, initialized, welcomeOffered = false, false, false
+local initialized, welcomeChecked, welcomeOffered = false, false, false
+local WELCOME_LINK = "addon:rpspellbook:tutorial"
 
 local function realSessionActive()
     local service = addon.GameMasterService
@@ -84,6 +85,18 @@ end
 
 function onboarding.GetActive() return active end
 
+local function saveProgress(run)
+    if not run.hasCheckpoint or not addon.OnboardingState then return end
+    local step = run.tour.steps[run.index]
+    local checkpoint = {}
+    if run.tour.save then
+        local ok, data = pcall(run.tour.save, run.context, step, run.checkpoints[run.index])
+        if not ok then report(data); return end
+        checkpoint = data
+    end
+    if checkpoint then addon.OnboardingState.SetProgress(run.id, step.id, checkpoint) end
+end
+
 function onboarding.RecordAction(kind, value, origin)
     if type(kind) ~= "string" or not active or active.paused or inCombat() or realSessionActive()
         or not onboarding.HasTour(active.id)
@@ -103,6 +116,7 @@ end
 
 function onboarding.Stop(completed)
     local previous = active
+    if previous and not completed then saveProgress(previous) end
     active = nil
     if previous then
         cancelPendingConfirmation()
@@ -122,7 +136,7 @@ local function enterStep(index, rewinding)
     end
     if not step then onboarding.Stop(true); return true end
     run.transitioning = true
-    run.index, run.ready, run.anchor, run.failed = index, false, nil, false
+    run.index, run.ready, run.anchor, run.failed, run.hasCheckpoint = index, false, nil, false, false
     run.rewinding, run.replayArmed, run.replayBaselineSet = rewinding == true, false, false
     run.navigation, run.navigationBlocked, run.rebaseNavigation = nil, false, false
     run.context.events = {}
@@ -137,7 +151,8 @@ local function enterStep(index, rewinding)
         run.checkpoints[index] = checkpoint
     end
     run.visited[#run.visited + 1] = index
-    if addon.OnboardingState then addon.OnboardingState.SetProgress(run.id, step.id) end
+    run.hasCheckpoint = true
+    saveProgress(run)
     local ok = invoke(step.enter, run.context)
     if active ~= run then return false end
     if not ok then run.failed = true end
@@ -157,17 +172,33 @@ function onboarding.Start(id, replay)
     local ok, err = invoke(tour.canStart)
     if not ok then return false, err end
     onboarding.Stop(false)
-    welcomeOffered = true
     if onboarding.watcher then onboarding.watcher:Show() end
-    active = { id = id, tour = tour, context = {}, index = 1, replay = replay == true,
+    local run = { id = id, tour = tour, context = {}, index = 1, replay = replay == true,
         visited = {}, checkpoints = {} }
-    if not invoke(tour.start, active.context) then onboarding.Stop(false); return false end
-    local index = 1
-    local saved = not replay and addon.OnboardingState and addon.OnboardingState.GetProgress(id)
-    for i, step in ipairs(tour.steps) do
-        if step.id == saved and step.resume then index = i; break end
+    active = run
+    if not invoke(tour.start, run.context) then onboarding.Stop(false); return false end
+    if active ~= run then return false end
+    if not replay and addon.OnboardingState then
+        local saved, checkpoint = addon.OnboardingState.GetProgress(id)
+        for i, step in ipairs(tour.steps) do
+            if step.id == saved then
+                if checkpoint then
+                    run.index = i
+                    local restored = (step.skip and step.skip(run.context)) or invoke(tour.resume, run.context, step, checkpoint)
+                    if active ~= run then return false end
+                    if restored then return enterStep(i) end
+                    invoke(tour.cleanup, run.context)
+                    if active ~= run then return false end
+                    run.index, run.context = 1, {}
+                    if not invoke(tour.start, run.context) then onboarding.Stop(false); return false end
+                elseif step.resume then
+                    return enterStep(i)
+                end
+                break
+            end
+        end
     end
-    return enterStep(index)
+    return enterStep(1)
 end
 
 function onboarding.Next()
@@ -244,16 +275,28 @@ function onboarding.ReturnToStep()
 end
 
 function onboarding.Defer()
-    deferred = true
     onboarding.Stop(false)
 end
 
 function onboarding.OpenHub()
     if inCombat() then return false, addon.L("TUTORIAL_COMBAT_WAIT") end
     onboarding.Stop(false)
-    welcomeOffered = true
     if onboarding.watcher then onboarding.watcher:Show() end
     addon.TutorialView.ShowHub(onboarding.GetTours())
+    return true
+end
+
+function onboarding.HandleLink(link, button)
+    if link ~= WELCOME_LINK then return false end
+    if not welcomeOffered or active or button and button ~= "LeftButton" or IsModifiedClick and IsModifiedClick() then
+        return true
+    end
+    if inCombat() or realSessionActive() then
+        report(addon.L(inCombat() and "TUTORIAL_COMBAT_WAIT" or "TUTORIAL_SESSION_WAIT"))
+        return true
+    end
+    if onboarding.watcher then onboarding.watcher:Show() end
+    addon.TutorialView.ShowWelcome()
     return true
 end
 
@@ -346,23 +389,32 @@ function onboarding.Initialize()
     if initialized or not addon.TutorialView then return end
     initialized = true
     local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("PLAYER_LOGOUT")
+    watcher:SetScript("OnEvent", function()
+        if active then saveProgress(active) end
+    end)
     local elapsed = 0
     watcher:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.2 then return end
         elapsed = 0
-        if active then onboarding.Tick(); return end
-        if addon.TutorialView.UpdateIdle then
+        if active then
+            onboarding.Tick()
+        elseif addon.TutorialView.UpdateIdle then
             addon.TutorialView.UpdateIdle(inCombat() or (addon.GameMasterService
                 and addon.GameMasterService.IsSessionActive()))
         end
-        if welcomeOffered or deferred or inCombat() then return end
+        if welcomeChecked then return end
         if not addon.Core or not addon.Core.enabled or not addon.TRP3Integration.isRegistered then return end
         if addon.Modules and not addon.Modules.IsReady() then return end
-        if addon.OnboardingState.IsComplete("spellbook") then watcher:Hide(); return end
-        if addon.GameMasterService and addon.GameMasterService.IsSessionActive() then return end
+        welcomeChecked = true
+        if addon.OnboardingState.IsComplete("spellbook") then
+            if not active and not (addon.TutorialView.GetFrame and addon.TutorialView.GetFrame()) then watcher:Hide() end
+            return
+        end
         welcomeOffered = true
-        addon.TutorialView.ShowWelcome()
+        local link = "|cffffff00|H" .. WELCOME_LINK .. "|h[" .. addon.L("TUTORIAL_WELCOME_LINK") .. "]|h|r"
+        addon.Logger.Info(addon.L("TUTORIAL_WELCOME_TITLE") .. " " .. link)
     end)
     onboarding.watcher = watcher
 end
