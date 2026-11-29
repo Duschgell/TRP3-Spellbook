@@ -31,14 +31,17 @@ end
 local function openBook()
     return addon.TRP3Integration.Open()
 end
-local function editor(includeHidden)
+local function editor(includeHidden, context)
     local frame, state = addon.SpellEditorWindow.GetTutorialContext()
-    local run = onboarding.GetActive()
-    if frame and (includeHidden or frame:IsVisible()) and state and run and run.id == "spellbook"
-        and state.bookID == run.context.bookID
-        and (not state.book or state.book == run.context.book)
-        and ((not state.spellID and state.creationDraft == run.context.draft)
-            or (state.spellID and state.spellID == run.context.spellID))
+    if not context then
+        local run = onboarding.GetActive()
+        context = run and run.id == "spellbook" and run.context
+    end
+    if frame and (includeHidden or frame:IsVisible()) and state and context
+        and state.bookID == context.bookID
+        and (not state.book or state.book == context.book)
+        and ((not state.spellID and context.draft and state.creationDraft == context.draft)
+            or (state.spellID and state.spellID == context.spellID))
         and (not state.storage or state.storage == addon.Database) then return frame, state end
 end
 local function editorFree()
@@ -319,6 +322,16 @@ local function rememberNPCDraft(context)
     end
 end
 
+local function copyDraft(draft)
+    return type(draft) == "table" and addon.BackupValidation.Clone(draft) or nil
+end
+
+local function saveCore(context)
+    rememberDraft(context)
+    return { bookID = context.bookID, spellID = context.spellID, draft = copyDraft(context.draft),
+        tabID = context.draftTab }
+end
+
 local function captureCore(context, target)
     rememberDraft(context)
     local p = panel()
@@ -408,10 +421,33 @@ local function restoreCore(context, target, snapshot)
     return true
 end
 
+local function resumeCore(context, target, saved)
+    if context.bookID ~= saved.bookID then return false end
+    if saved.spellID and not context.book.spells[saved.spellID] then return false end
+    if (target.id == "read" or target.id == "share") and not saved.spellID then return false end
+    context.spellID, context.draft, context.draftTab = saved.spellID, copyDraft(saved.draft), saved.tabID
+    context.onChanged = function(tabID)
+        local p = panel()
+        if p and sameBook(context) then addon.SpellbookPanel.Refresh(p, context.book, p.profileLabel, tabID) end
+    end
+    if target.editorField or target.id == "save" and not context.spellID then return beginSpell() end
+    if target.id == "layout_options" or target.id == "layout_close" then
+        openSettings()
+        context.layoutOpened = true
+        return restoreCore(context, target)
+    end
+    if target.id == "share" then
+        local slot = newSlot(context)
+        if slot then slot:Click() end
+    end
+    return true
+end
+
 registerTour("spellbook", {
     canStart = editorFree,
     capture = captureCore,
     restore = restoreCore,
+    save = saveCore, resume = resumeCore,
     start = function(context)
         if not openBook() then return false end
         return bindBook(context)
@@ -424,6 +460,10 @@ registerTour("spellbook", {
         return true
     end,
     cleanup = function(context)
+        local _, state = editor(true, context)
+        if state and context.draft and state.creationDraft == context.draft then
+            addon.SpellEditorWindow.CloseTutorialDraft(state.token)
+        end
         if context.layoutOpened then
             local frame = addon.GameMasterLayoutEditor.GetTutorialContext()
             if frame and frame:IsShown() then frame.discard:Click() end
@@ -542,6 +582,23 @@ end
 local function cleanPractice() addon.TutorialPractice.Close() end
 local function capturePractice() return addon.TutorialPractice.Capture() end
 local function restorePractice(_, _, snapshot) return addon.TutorialPractice.Rewind(snapshot) end
+local function savePractice(context, _, snapshot)
+    local saved = { bookID = context.bookID, player = addon.GameMasterRoster.GetLocalPlayerID() }
+    if snapshot then
+        saved.practice = {}
+        for key, value in pairs(snapshot) do
+            if key ~= "previous" then saved.practice[key] = value end
+        end
+    end
+    return saved
+end
+local function matchesPractice(context, saved)
+    return context.bookID == saved.bookID and saved.player == addon.GameMasterRoster.GetLocalPlayerID()
+end
+local function resumePractice(context, _, saved)
+    return matchesPractice(context, saved) and type(saved.practice) == "table"
+        and addon.TutorialPractice.Rewind(saved.practice)
+end
 local function practiceStart(role)
     return function(context) return bindBook(context) and addon.TutorialPractice.Open(role) end
 end
@@ -564,6 +621,7 @@ registerTour("gameMasterPlayer", {
     canStart = editorFree,
     validate = sameBook,
     capture = capturePractice, restore = restorePractice,
+    save = savePractice, resume = resumePractice,
     start = practiceStart("player"), cleanup = cleanPractice,
     update = updatePractice,
     steps = {
@@ -630,6 +688,7 @@ registerTour("gameMaster", {
     canStart = editorFree,
     validate = sameBook,
     capture = capturePractice, restore = restorePractice,
+    save = savePractice, resume = resumePractice,
     start = practiceStart("gm"), cleanup = cleanPractice,
     update = updatePractice,
     steps = {
@@ -734,9 +793,52 @@ local function restoreNPC(context, target, snapshot)
     end
     return true
 end
+
+local function saveNPC(context, step, snapshot)
+    rememberNPCDraft(context)
+    local saved = savePractice(context, step, snapshot)
+    saved.npcID, saved.spellID = context.npcID, context.spellID
+    saved.draft, saved.tabID = copyDraft(context.npcDraft), context.npcDraftTab
+    return saved
+end
+
+local function resumeNPC(context, target, saved)
+    if not matchesPractice(context, saved) then return false end
+    local archive = addon.NPCArchive
+    local storage, id = archive.SpellbookStorage, target.id
+    local npcID, spellID = saved.npcID, saved.spellID
+    if npcID and not archive.Get(npcID) or spellID and not storage.GetSpell(spellID) then return false end
+    context.npcID, context.spellID = npcID, spellID
+    context.npcToken = npcID and archive.GetIdentityToken(npcID)
+    context.npcSpellToken = spellID and storage.GetSpellToken(spellID)
+    context.npcDraft, context.npcDraftTab = copyDraft(saved.draft), saved.tabID
+    context.npcSpellChanged = archive.RefreshPage
+    if saved.practice then
+        if not addon.TutorialPractice.Rewind(saved.practice) then return false end
+        context.battleStarted = true
+        capturedActor(context)
+        return true
+    end
+    if id == "register" or id == "book" or id == "capture" or id == "settings" then return true end
+    if id == "library" then
+        local page = npcContext()
+        if not page then return false end
+        page.bookButton:Click()
+        return true
+    end
+    if not npcID or not archive.OpenTutorialProfile(npcID) then return false end
+    if id == "create_spell" or id == "assign" or id == "return" then
+        local page = npcContext()
+        if not page then return false end
+        page.profile.assignment:Click()
+    end
+    return true
+end
+
 registerTour("npc", {
     canStart = editorFree,
     capture = function(context) rememberNPCDraft(context); return capturePractice() end, restore = restoreNPC,
+    save = saveNPC, resume = resumeNPC,
     validate = function(context)
         if not sameBook(context) or context.battleStarted and noGM() then return false end
         local archive, storage = addon.NPCArchive, addon.NPCArchive.SpellbookStorage
@@ -751,7 +853,14 @@ registerTour("npc", {
         if not openNPC() then return false end
         local page = npcContext(); if page then page.registerButton:Click() end
     end,
-    cleanup = cleanPractice,
+    cleanup = function(context)
+        local _, state = addon.SpellEditorWindow.GetTutorialContext()
+        if state and context.npcDraft and state.creationDraft == context.npcDraft
+            and state.storage == addon.NPCArchive.SpellbookStorage then
+            addon.SpellEditorWindow.CloseTutorialDraft(state.token)
+        end
+        cleanPractice()
+    end,
     update = function(context, current)
         if context.npcID and not addon.NPCArchive.Get(context.npcID)
             or context.spellID and not addon.NPCArchive.SpellbookStorage.GetSpell(context.spellID) then
