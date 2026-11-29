@@ -1185,12 +1185,15 @@ addon.Localization.Register("frFR", {
     TIMED_HIDDEN_HELP = "Seule la cible voit l'effet. Elle peut le montrer à d'autres joueurs en leur envoyant son lien dans le chat. En combat, les MJ le voient aussi.",
 
     TIMED_IMPORT_GM_REQUIRED = "La version de Spellbook du MJ ne permet pas d'intégrer les effets actifs.",
+    TIMED_IMPORT_LONG_GM_REQUIRED = "Les effets auxquels il reste plus de 24 heures continuent. Le MJ a besoin d'une version plus récente de Spellbook pour les intégrer au combat.",
 
     TIMED_INCOMING = "%s. Cliquez sur le sort pour le consulter et l'accepter.",
 
     TIMED_INVALID = "Choisissez une amélioration ou un affaiblissement et une cible.",
+    TIMED_DURATION_INVALID = "Saisissez une durée de 1 à %d minutes entières.",
+    TIMED_DURATION_PEER_LIMIT = "La version de Spellbook de votre cible accepte jusqu'à %d minutes.",
 
-    TIMED_MINUTES = "Durée en minutes (1-1440)",
+    TIMED_MINUTES = "Durée en minutes (1-%d, %d jours max.)",
 
     TIMED_NO_ROUNDS = "Aucune durée en tours. Cet effet conserve sa durée restante en minutes pendant les scènes.",
 
