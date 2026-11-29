@@ -4,6 +4,8 @@ local _, addon = ...
 addon.TimedEffectsStore = {}
 local store = addon.TimedEffectsStore
 local MAX_EFFECTS, MAX_RECEIPTS = 32, 512
+local MAX_SECONDS = addon.Constants.TIMED_EFFECT_MAX_MINUTES * 60
+local RECEIPT_GRACE = 120
 local normalizedTransfers = setmetatable({}, { __mode = "k" })
 local normalizedRecords = setmetatable({}, { __mode = "k" })
 local revision = 0
@@ -19,6 +21,15 @@ local function validID(value)
         and not value:find("[%c|~]")
 end
 store.ValidID = validID
+
+function store.ParseMinutes(value)
+    if type(value) == "string" then
+        value = addon.Runtime.Trim(value)
+        value = value:match("^%d+$") and tonumber(value) or nil
+    end
+    if type(value) == "number" and value >= 1 and value <= addon.Constants.TIMED_EFFECT_MAX_MINUTES
+        and value % 1 == 0 then return value end
+end
 
 function store.ValidateSpell(value)
     if type(value) ~= "table" or not validID(value.id) or #value.id > 128 then return nil end
@@ -38,7 +49,7 @@ function store.ValidateEntry(value)
     local now = addon.Runtime.GetTimestamp()
     local expires = value.expiresAt
     if not spell or not source or type(expires) ~= "number" or expires ~= expires
-        or expires <= now or expires > now + 86400 then return nil end
+        or expires <= now or expires > now + MAX_SECONDS then return nil end
     return { id = value.id, source = source, spell = spell, expiresAt = math.floor(expires), hidden = value.hidden == true }
 end
 
@@ -74,7 +85,7 @@ local function record()
     end
     for id, expires in pairs(data.receipts) do
         if count < MAX_RECEIPTS and validID(id) and type(expires) == "number"
-            and expires > now and expires <= now + 86520 then
+            and expires > now and expires <= now + MAX_SECONDS + RECEIPT_GRACE then
             receipts[id], count = expires, count + 1
         end
     end
@@ -100,13 +111,14 @@ end
 
 function store.Remember(id, expires)
     local data = record()
+    local now = addon.Runtime.GetTimestamp()
     if not data or not validID(id) or type(expires) ~= "number" or expires ~= expires
-        or expires <= addon.Runtime.GetTimestamp() or expires > addon.Runtime.GetTimestamp() + 86400 then return false end
+        or expires <= now or expires > now + MAX_SECONDS then return false end
     if data.receipts[id] then return false end
     local count = 0
     for _ in pairs(data.receipts) do count = count + 1 end
     if count >= MAX_RECEIPTS then return false end
-    data.receipts[id] = expires + 120
+    data.receipts[id] = expires + RECEIPT_GRACE
     normalizedRecords[data].deadline = 0
     return true
 end
@@ -127,7 +139,7 @@ function store.Accept(value)
         entry.id = previous.id
         entry.hidden = entry.hidden or previous.hidden
         entry.expiresAt = math.max(entry.expiresAt, previous.expiresAt)
-        data.receipts[entry.id] = entry.expiresAt + 120
+        data.receipts[entry.id] = entry.expiresAt + RECEIPT_GRACE
         data.entries[replacement] = entry
     else data.entries[#data.entries + 1] = entry end
     touch(data)
