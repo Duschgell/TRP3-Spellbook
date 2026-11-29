@@ -2,7 +2,7 @@ local addonName, addon = ...
 
 addon.Constants = {
     ADDON_NAME = addonName,
-    ADDON_VERSION = "1.2.2",
+    ADDON_VERSION = "1.2.3",
     DATABASE_SCHEMA_VERSION = 12,
     TIMED_EFFECT_DEFAULT_MINUTES = 30,
     TIMED_EFFECT_LEGACY_MAX_MINUTES = 24 * 60,
