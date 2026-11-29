@@ -1,10 +1,12 @@
 local _, addon = ...
 addon.TimedEncounterEffects = {}
 local bridge, store = addon.TimedEncounterEffects, addon.TimedEffectsStore
+local constants = addon.Constants
 local busy, lastSent, initialized = false, {}, false
 local dismissals = {}
 local warnedLegacyActivation
 local warnedUnsupportedActivation
+local warnedLongActivation
 local nextBurst = 0
 local audienceRetries = setmetatable({}, { __mode = "k" })
 local function me() return addon.Runtime.NormalizePlayerID(addon.GameMasterRoster.GetLocalPlayerID()) end
@@ -256,11 +258,13 @@ function bridge.Sync()
     local owner = gm and gm.gameMasterID or addon.GameMasterRoster.GetLocalPlayerID()
     if not owner then return end
     local timedEntries = store.List()
-    local supported = addon.Runtime.NormalizePlayerID(owner) == me() or addon.Communication.HasCapability(owner, "timed-effects-v1")
-    local supportsHidden = addon.Runtime.NormalizePlayerID(owner) == me()
-        or addon.Communication.HasCapability(owner, "hidden-effects-v1")
-    local unknownPeer = addon.Runtime.NormalizePlayerID(owner) ~= me()
-        and addon.Communication.GetPeer and not addon.Communication.GetPeer(owner)
+    local localOwner = addon.Runtime.NormalizePlayerID(owner) == me()
+    local supported = localOwner or addon.Communication.HasCapability(owner, "timed-effects-v1")
+    local supportsHidden = localOwner or addon.Communication.HasCapability(owner, "hidden-effects-v1")
+    local supportsLong = localOwner or addon.Communication.HasCapability(owner, constants.TIMED_EFFECT_LONG_CAPABILITY)
+    local unknownPeer = not localOwner and addon.Communication.GetPeer and not addon.Communication.GetPeer(owner)
+    local now = addon.Runtime.GetTimestamp()
+    local legacyExpiry = now + constants.TIMED_EFFECT_LEGACY_MAX_MINUTES * 60
      
     if unknownPeer and (#timedEntries > 0 or next(transfers)) and addon.Communication.QueryPeer then
         addon.Communication.QueryPeer(owner)
@@ -272,16 +276,18 @@ function bridge.Sync()
                 warnedUnsupportedActivation = current.activationID
                 addon.Logger.Info(addon.L("TIMED_IMPORT_GM_REQUIRED"))
             end
-            if entry.hidden and addon.Runtime.NormalizePlayerID(owner) ~= me()
-                and supported and not unknownPeer
-                and not addon.Communication.HasCapability(owner, "hidden-effects-v1")
+            if entry.hidden and supported and not unknownPeer and not supportsHidden
                 and warnedLegacyActivation ~= current.activationID then
                 warnedLegacyActivation = current.activationID
                 addon.Logger.Info(addon.L("TIMED_HIDDEN_GM_REQUIRED"))
             end
-            if supported and not transfers[entry.id]
-                and (not entry.hidden or addon.Runtime.NormalizePlayerID(owner) == me()
-                    or addon.Communication.HasCapability(owner, "hidden-effects-v1")) then
+            local supportedDuration = supportsLong or entry.expiresAt <= legacyExpiry
+            if supported and not unknownPeer and not supportedDuration and (not entry.hidden or supportsHidden)
+                and warnedLongActivation ~= current.activationID then
+                warnedLongActivation = current.activationID
+                addon.Logger.Info(addon.L("TIMED_IMPORT_LONG_GM_REQUIRED"))
+            end
+            if supported and supportedDuration and (not entry.hidden or supportsHidden) and not transfers[entry.id] then
                 transfers[entry.id] = { entry = entry, gameMaster = addon.Runtime.NormalizePlayerID(owner),
                     activationID = current.activationID, sessionID = current.sessionID }
                 store.TransferChanged()
@@ -289,7 +295,6 @@ function bridge.Sync()
         end
     end
     busy = true
-    local now = addon.Runtime.GetTimestamp()
     for identity, pending in pairs(dismissals) do
         if not same(pending, current) or pending.profile ~= addon.Database.GetActiveProfileKey() or now >= pending.untilTime then
             dismissals[identity] = nil
@@ -309,7 +314,6 @@ function bridge.Sync()
         if first ~= second then return first < second end
         return a.id < b.id
     end)
-    local localOwner = addon.Runtime.NormalizePlayerID(owner) == me()
     local budget = localOwner and 32 or (now >= nextBurst and 4 or 0)
     local activeTransfers = {}
     for _, entry in ipairs(bridge.List()) do activeTransfers[entry.id] = true end
@@ -322,6 +326,7 @@ function bridge.Sync()
             transfers[id] = nil
         elseif not transfer.acknowledged and not transfer.terminal and supported
             and (transfer.removed or not transfer.entry.hidden or supportsHidden)
+            and (transfer.removed or supportsLong or transfer.entry.expiresAt <= legacyExpiry)
             and budget > 0 and now >= (transfer.nextAttempt or 0) then
             budget = budget - 1; nextBurst = now + 1
             transfer.attempts = (transfer.attempts or 0) + 1

@@ -38,14 +38,14 @@ end
 
 function quick.Minutes()
     local profile = addon.Database.GetActiveProfileData()
-    local value = profile and tonumber(profile.quickEffectMinutes)
-    return value and value >= 1 and value <= 1440 and value % 1 == 0 and value or 30
+    local value = profile and addon.TimedEffectsStore.ParseMinutes(profile.quickEffectMinutes)
+    return value or addon.Constants.TIMED_EFFECT_DEFAULT_MINUTES
 end
 
 function quick.SetMinutes(value)
     local profile = addon.Database.GetActiveProfileData()
-    value = tonumber(value)
-    if profile and value and value >= 1 and value <= 1440 and value % 1 == 0 then profile.quickEffectMinutes = value end
+    value = addon.TimedEffectsStore.ParseMinutes(value)
+    if profile and value then profile.quickEffectMinutes = value end
 end
 
 function quick.Refresh()
