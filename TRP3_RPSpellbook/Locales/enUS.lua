@@ -1662,6 +1662,7 @@ addon.Localization.Register("enUS", {
 
     TUTORIAL_WELCOME_TEXT = "Thanks for installing TRP3 Spellbook! There's quite a lot to this addon, and it can feel overwhelming at first. That's why there are a few little tutorials to help you get started. For more help or unanswered questions, take a look at the guides on the CurseForge page, or don't hesitate to ask directly! But enough introductions: in this first tutorial, we'll cover the basics and you'll create your first spell. Have fun with TRP3 Spellbook <3",
     TUTORIAL_WELCOME_TITLE = "Welcome to your spellbook!",
+    TUTORIAL_WELCOME_LINK = "Introductory tutorial",
 
     TUTORIAL_WINDOWS_TEXT = "Minimize the highlighted window with - and expand it again with +. If windows disappear or cause other problems, bring them back with Restore windows in the settings.",
     TUTORIAL_WINDOWS_TITLE = "Can't see anything?",

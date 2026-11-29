@@ -1151,7 +1151,7 @@ addon.Schema.NormalizeGameMaster = normalizeGameMaster
 
 function addon.Schema.NormalizeOnboarding(settings)
     local saved = ensureTable(settings, "onboarding")
-    local completed, progress = {}, {}
+    local completed, progress, checkpoints = {}, {}, {}
     for _, id in ipairs({ "spellbook", "gameMasterPlayer", "gameMaster", "npc" }) do
         if type(saved.completed) == "table" and saved.completed[id] == true then
             completed[id] = true
@@ -1159,9 +1159,11 @@ function addon.Schema.NormalizeOnboarding(settings)
         local step = type(saved.progress) == "table" and saved.progress[id]
         if type(step) == "string" and #step <= 64 and step:match("^[%w_]+$") then
             progress[id] = step
+            local checkpoint = type(saved.checkpoints) == "table" and saved.checkpoints[id]
+            if type(checkpoint) == "table" then checkpoints[id] = checkpoint end
         end
     end
-    saved.completed, saved.progress = completed, progress
+    saved.completed, saved.progress, saved.checkpoints = completed, progress, checkpoints
     return saved
 end
 
