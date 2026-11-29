@@ -1185,12 +1185,15 @@ addon.Localization.Register("enUS", {
     TIMED_HIDDEN_HELP = "Only the target sees the buff or debuff's effect. They can make it visible to others by sending them its chat link. During encounters, Game Masters can also see it.",
 
     TIMED_IMPORT_GM_REQUIRED = "The Game Master's Spellbook version can't import active effects.",
+    TIMED_IMPORT_LONG_GM_REQUIRED = "Effects with more than 24 hours left keep running. The Game Master needs a newer version of Spellbook to bring them into the encounter.",
 
     TIMED_INCOMING = "%s. Click the spell to review and accept it.",
 
     TIMED_INVALID = "Choose a buff or debuff and a target.",
+    TIMED_DURATION_INVALID = "Enter a duration from 1 to %d whole minutes.",
+    TIMED_DURATION_PEER_LIMIT = "Your target's Spellbook version supports up to %d minutes.",
 
-    TIMED_MINUTES = "Duration in minutes (1-1440)",
+    TIMED_MINUTES = "Duration in minutes (1-%d, up to %d days)",
 
     TIMED_NO_ROUNDS = "No round duration set. This effect keeps its remaining minute duration during encounters.",
 

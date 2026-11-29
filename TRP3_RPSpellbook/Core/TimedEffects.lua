@@ -1,6 +1,7 @@
 local _, addon = ...
 addon.TimedEffects = {}
 local service, store = addon.TimedEffects, addon.TimedEffectsStore
+local constants = addon.Constants
 local pending, listeners, rates, requests, snapshots = {}, {}, {}, {}, {}
 local initialized, timer, serial = false, nil, 0
 local currentProfile, currentVisibilityProfile
@@ -119,10 +120,10 @@ end
 
 function service.Cast(spellID, target, minutes, hidden)
     prune()
-    minutes = tonumber(minutes)
     local spell = store.ValidateSpell(addon.Database.GetSpell(spellID))
-    if not outside() or not spell or not minutes or minutes ~= math.floor(minutes)
-        or minutes < 1 or minutes > 1440 or not key(target) then return false, addon.L("TIMED_INVALID") end
+    if not outside() or not spell or not key(target) then return false, addon.L("TIMED_INVALID") end
+    minutes = store.ParseMinutes(minutes)
+    if not minutes then return false, addon.L("TIMED_DURATION_INVALID", constants.TIMED_EFFECT_MAX_MINUTES), "duration" end
     spell.ownerKey = profile()
     if key(target) == me() then
         local accepted = store.Accept({ id = me() .. ":" .. token(), source = me(), spell = spell,
@@ -134,6 +135,10 @@ function service.Cast(spellID, target, minutes, hidden)
     if not addon.Communication.HasCapability(target, hidden and "hidden-effects-v1" or "timed-effects-v1") then
         addon.Communication.QueryPeer(target)
         return false, addon.L("TIMED_PEER_REQUIRED")
+    end
+    if minutes > constants.TIMED_EFFECT_LEGACY_MAX_MINUTES
+        and not addon.Communication.HasCapability(target, constants.TIMED_EFFECT_LONG_CAPABILITY) then
+        return false, addon.L("TIMED_DURATION_PEER_LIMIT", constants.TIMED_EFFECT_LEGACY_MAX_MINUTES), "duration"
     end
     local rateKey = "out:" .. key(target) .. "\031" .. spell.ownerKey .. "\031" .. spell.id
     if rates[rateKey] then return false, addon.L("TIMED_RATE") end
@@ -310,7 +315,7 @@ function handlers.offer(sender, payload)
     if not outside() or not store.AllowsOffers() or not offer or offer.entry or key(offer.sender) ~= key(sender)
         or offer.requestID ~= payload.requestID or offer.profile ~= profile() or not spell
         or (payload.hidden ~= nil and type(payload.hidden) ~= "boolean")
-        or type(minutes) ~= "number" or minutes ~= math.floor(minutes) or minutes < 1 or minutes > 1440 then return end
+        or type(minutes) ~= "number" or not store.ParseMinutes(minutes) then return end
     offer.entry = { id = key(sender) .. ":" .. payload.id, source = key(sender), spell = spell,
         expiresAt = addon.Runtime.GetTimestamp() + minutes * 60, hidden = payload.hidden == true }
     offer.minutes = minutes
@@ -366,9 +371,12 @@ function handlers.view(sender, payload)
         or addon.Runtime.IsSafeIdentifier(payload.profile, 200))
         and addon.EffectDisplay.PublicEntries(sender, payload.profile) or store.List()
     local visible = {}
+    local supportsLong = addon.Communication.HasCapability(sender, constants.TIMED_EFFECT_LONG_CAPABILITY)
+    local legacyExpiry = addon.Runtime.GetTimestamp() + constants.TIMED_EFFECT_LEGACY_MAX_MINUTES * 60
     for _, entry in ipairs(entries) do
-        if not entry.hidden or (addon.Communication.HasCapability(sender, "hidden-effects-v1")
-            and addon.EffectVisibility and addon.EffectVisibility.CanSee(entry, sender, payload.profile)) then
+        if (supportsLong or entry.expiresAt <= legacyExpiry)
+            and (not entry.hidden or (addon.Communication.HasCapability(sender, "hidden-effects-v1")
+                and addon.EffectVisibility and addon.EffectVisibility.CanSee(entry, sender, payload.profile))) then
             visible[#visible + 1] = entry
         end
     end
