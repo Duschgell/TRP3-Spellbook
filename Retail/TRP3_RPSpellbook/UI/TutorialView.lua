@@ -351,7 +351,7 @@ function view.ShowHub(entries)
     for i, entry in ipairs(entries) do
         local row = hubRows[i]
         if not row then
-            row = button(card, "", 320, function(self) start(self.tourID, true) end)
+            row = button(card, "", 320, function(self) start(self.tourID, false) end)
             row:SetHeight(44)
             hubRows[i] = row
         end

@@ -1185,12 +1185,15 @@ addon.Localization.Register("enUS", {
     TIMED_HIDDEN_HELP = "Only the target sees the buff or debuff's effect. They can make it visible to others by sending them its chat link. During encounters, Game Masters can also see it.",
 
     TIMED_IMPORT_GM_REQUIRED = "The Game Master's Spellbook version can't import active effects.",
+    TIMED_IMPORT_LONG_GM_REQUIRED = "Effects with more than 24 hours left keep running. The Game Master needs a newer version of Spellbook to bring them into the encounter.",
 
     TIMED_INCOMING = "%s. Click the spell to review and accept it.",
 
     TIMED_INVALID = "Choose a buff or debuff and a target.",
+    TIMED_DURATION_INVALID = "Enter a duration from 1 to %d whole minutes.",
+    TIMED_DURATION_PEER_LIMIT = "Your target's Spellbook version supports up to %d minutes.",
 
-    TIMED_MINUTES = "Duration in minutes (1-1440)",
+    TIMED_MINUTES = "Duration in minutes (1-%d, up to %d days)",
 
     TIMED_NO_ROUNDS = "No round duration set. This effect keeps its remaining minute duration during encounters.",
 
@@ -1662,6 +1665,7 @@ addon.Localization.Register("enUS", {
 
     TUTORIAL_WELCOME_TEXT = "Thanks for installing TRP3 Spellbook! There's quite a lot to this addon, and it can feel overwhelming at first. That's why there are a few little tutorials to help you get started. For more help or unanswered questions, take a look at the guides on the CurseForge page, or don't hesitate to ask directly! But enough introductions: in this first tutorial, we'll cover the basics and you'll create your first spell. Have fun with TRP3 Spellbook <3",
     TUTORIAL_WELCOME_TITLE = "Welcome to your spellbook!",
+    TUTORIAL_WELCOME_LINK = "Introductory tutorial",
 
     TUTORIAL_WINDOWS_TEXT = "Minimize the highlighted window with - and expand it again with +. If windows disappear or cause other problems, bring them back with Restore windows in the settings.",
     TUTORIAL_WINDOWS_TITLE = "Can't see anything?",

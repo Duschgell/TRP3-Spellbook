@@ -1,14 +1,15 @@
 local _, addon = ...
 addon.TimedEffectsView = {}
 local view, factory, theme = addon.TimedEffectsView, addon.UIFactory, addon.Theme
+local constants = addon.Constants
 local manager, castDialog
 local page, viewedPlayer = 1, nil
 local offerLinks = {}
 local offerLinkPrefix = "addon:rpspellbook:offer:"
 
 local function plain(value) return tostring(value or ""):gsub("|", "||") end
-local function label(parent, text, x, y, width)
-    local item = factory.CreateLabel(parent, theme.Fonts.body, text, theme.Colors.text)
+local function label(parent, text, x, y, width, color)
+    local item = factory.CreateLabel(parent, theme.Fonts.body, text, color or theme.Colors.text)
     item:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     item:SetWidth(width)
     item:SetJustifyH("LEFT")
@@ -183,6 +184,31 @@ function view.Open(target, offerID)
     factory.BringToFront(manager)
 end
 
+local function preferredMinutes()
+    return addon.QuickAccess and addon.QuickAccess.Minutes() or constants.TIMED_EFFECT_DEFAULT_MINUTES
+end
+
+local function layoutCast(dialog)
+    local top = 181
+    if dialog.durationError:IsShown() then top = top + dialog.durationError:GetStringHeight() + 8 end
+    dialog.combatHint:ClearAllPoints(); dialog.combatHint:SetPoint("TOPLEFT", 18, -top)
+    top = top + dialog.combatHint:GetStringHeight() + 12
+    dialog.hidden:ClearAllPoints(); dialog.hidden:SetPoint("TOPLEFT", 16, -top)
+    top = top + 34
+    dialog.hiddenHelp:ClearAllPoints(); dialog.hiddenHelp:SetPoint("TOPLEFT", 18, -top)
+    top = top + dialog.hiddenHelp:GetStringHeight() + 18
+    dialog.help:ClearAllPoints(); dialog.help:SetPoint("TOPLEFT", 18, -top)
+    top = top + dialog.help:GetStringHeight() + 20
+    dialog.apply:ClearAllPoints(); dialog.apply:SetPoint("TOPLEFT", 268, -top)
+    dialog:SetHeight(top + 42)
+end
+
+local function setDurationError(message)
+    castDialog.durationError:SetText(message or "")
+    castDialog.durationError:SetShown(message ~= nil)
+    layoutCast(castDialog)
+end
+
 function view.Cast(spellID)
     if not addon.TimedEffects.CanCast(spellID) then addon.Logger.Error(addon.L("TIMED_INVALID")); return end
     if not castDialog then
@@ -190,13 +216,14 @@ function view.Cast(spellID)
         castDialog.spellName = label(castDialog, "", 18, -42, 390)
         castDialog.selector = addon.GameMasterWidgets.CreateSelector(castDialog, 390, addon.L("TIMED_SELF"))
         castDialog.selector:SetPoint("TOPLEFT", 18, -75)
-        castDialog.selector:SetOnValueChanged(function(value) castDialog.target = value end)
-        label(castDialog, addon.L("TIMED_MINUTES"), 18, -118, 390)
+        local maximum = constants.TIMED_EFFECT_MAX_MINUTES
+        label(castDialog, addon.L("TIMED_MINUTES", maximum, maximum / constants.TIMED_EFFECT_LEGACY_MAX_MINUTES), 18, -118, 390)
         castDialog.minutes = factory.CreateEditBox(castDialog, false)
         castDialog.minutes:SetSize(100, 24)
         castDialog.minutes:SetPoint("TOPLEFT", 18, -142)
-        castDialog.minutes:SetMaxLetters(4)
-        castDialog.minutes:SetNumeric(true)
+        castDialog.durationError = label(castDialog, "", 18, -171, 390, theme.Colors.error)
+        castDialog.durationError:SetWordWrap(true)
+        castDialog.durationError:Hide()
         castDialog.hidden = CreateFrame("CheckButton", nil, castDialog, "UICheckButtonTemplate")
         castDialog.hidden:SetSize(26, 26)
         castDialog.hidden:SetPoint("TOPLEFT", 16, -213)
@@ -206,16 +233,29 @@ function view.Cast(spellID)
         castDialog.hiddenHelp = label(castDialog, addon.L("TIMED_HIDDEN_HELP"), 18, -249, 390)
         castDialog.apply = button(castDialog, addon.L("TIMED_CAST"), 140, 268, -372, function()
             if castDialog.profile ~= addon.Database.GetActiveProfileKey() then castDialog:Hide(); return end
-            local success, message = addon.TimedEffects.Cast(castDialog.spellID, castDialog.target, castDialog.minutes:GetText(), castDialog.hidden:GetChecked())
+            local minutes = castDialog.minutes:GetText()
+            if addon.Runtime.Trim(minutes) == "" then
+                minutes = tostring(preferredMinutes())
+                castDialog.minutes:SetText(minutes)
+            end
+            local success, message, field = addon.TimedEffects.Cast(castDialog.spellID, castDialog.target, minutes, castDialog.hidden:GetChecked())
             if success then
-                if addon.QuickAccess then addon.QuickAccess.SetMinutes(castDialog.minutes:GetText()) end
+                if addon.QuickAccess then addon.QuickAccess.SetMinutes(minutes) end
                 local profileData = addon.Database.GetActiveProfileData()
                 if profileData then profileData.quickEffectHidden = castDialog.hidden:GetChecked() == true end
                 addon.Logger.Info(message); castDialog:Hide()
+            elseif field == "duration" then setDurationError(message)
             else addon.Logger.Error(message) end
         end)
         castDialog.combatHint = label(castDialog, "", 18, -181, 390)
         castDialog.help = label(castDialog, addon.L("TIMED_HELP"), 18, -310, 390)
+        castDialog.selector:SetOnValueChanged(function(value)
+            castDialog.target = value
+            if castDialog.durationError:IsShown() then setDurationError() end
+        end)
+        castDialog.minutes:HookScript("OnTextChanged", function()
+            if castDialog.durationError:IsShown() then setDurationError() end
+        end)
     end
     local options = { { value = me(), label = addon.L("TIMED_SELF") } }
     for _, member in ipairs(addon.GameMasterRoster.GetMembers()) do
@@ -228,18 +268,11 @@ function view.Cast(spellID)
     local effects = addon.Database.GetSpell(spellID).effects
     castDialog.combatHint:SetText(addon.L(effects.durationRounds ~= nil and "TIMED_ROUNDS" or "TIMED_NO_ROUNDS"))
     castDialog.selector:SetOptions(options, me())
-    castDialog.minutes:SetText(tostring(addon.QuickAccess and addon.QuickAccess.Minutes() or 30))
+    castDialog.durationError:Hide()
+    castDialog.minutes:SetText(tostring(preferredMinutes()))
     local profileData = addon.Database.GetActiveProfileData()
     castDialog.hidden:SetChecked(profileData and profileData.quickEffectHidden == true)
-    local top = 181 + castDialog.combatHint:GetStringHeight() + 12
-    castDialog.hidden:ClearAllPoints(); castDialog.hidden:SetPoint("TOPLEFT", 16, -top)
-    top = top + 34
-    castDialog.hiddenHelp:ClearAllPoints(); castDialog.hiddenHelp:SetPoint("TOPLEFT", 18, -top)
-    top = top + castDialog.hiddenHelp:GetStringHeight() + 18
-    castDialog.help:ClearAllPoints(); castDialog.help:SetPoint("TOPLEFT", 18, -top)
-    top = top + castDialog.help:GetStringHeight() + 20
-    castDialog.apply:ClearAllPoints(); castDialog.apply:SetPoint("TOPLEFT", 268, -top)
-    castDialog:SetHeight(top + 42)
+    layoutCast(castDialog)
     castDialog:Show()
     factory.BringToFront(castDialog)
 end
