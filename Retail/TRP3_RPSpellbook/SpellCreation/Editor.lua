@@ -2058,6 +2058,12 @@ function addon.SpellEditorWindow.GetTutorialContext()
     return dialog, state
 end
 
+function addon.SpellEditorWindow.CloseTutorialDraft(token)
+    if not dialog or not token or state.token ~= token then return end
+    state.token, state.creationDraft = nil, nil
+    dialog:Hide()
+end
+
 function addon.SpellEditorWindow.ResumeTutorialDraft(token, storage, book)
     if not dialog or not token or token ~= state.token or getStorage() ~= (storage or addon.Database)
         or not ownsBook(getStorage(), book) or state.bookID ~= book.id

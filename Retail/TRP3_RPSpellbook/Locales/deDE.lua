@@ -1185,12 +1185,15 @@ addon.Localization.Register("deDE", {
     TIMED_HIDDEN_HELP = "Nur das Ziel sieht den Effekt des Buffs/Debuffs. Er kann ihn allerdings für andere sichtbar machen, indem er seinen Buff/Debuff entsprechenden Mitspielern als Chatlink schickt.",
 
     TIMED_IMPORT_GM_REQUIRED = "Die Spellbook-Version der Spielleitung kann aktive Effekte nicht übernehmen.",
+    TIMED_IMPORT_LONG_GM_REQUIRED = "Effekte mit mehr als 24 Stunden Restdauer laufen weiter. Die Spielleitung braucht eine neuere Spellbook-Version, um sie in den Kampf zu übernehmen.",
 
     TIMED_INCOMING = "%s. Klicke auf den Zauber, um ihn zu prüfen und anzunehmen.",
 
     TIMED_INVALID = "Wähle einen Buff oder Debuff sowie ein Ziel.",
+    TIMED_DURATION_INVALID = "Gib eine Dauer zwischen 1 und %d ganzen Minuten ein.",
+    TIMED_DURATION_PEER_LIMIT = "Die Spellbook-Version deines Ziels unterstützt nur bis zu %d Minuten.",
 
-    TIMED_MINUTES = "Dauer in Minuten (1-1440)",
+    TIMED_MINUTES = "Dauer in Minuten (1-%d, max. %d Tage)",
 
     TIMED_NO_ROUNDS = "Keine Rundendauer festgelegt. Dieser Effekt läuft im Kampf mit seiner üblichen Dauer weiter.",
 
@@ -1660,6 +1663,7 @@ addon.Localization.Register("deDE", {
 
     TUTORIAL_WELCOME_TEXT = "Danke, dass du TRP3 Spellbook installiert hast. Dieses Addon ist ziemlich umfangreich und kann anfangs überwältigend sein. Daher gibt es eine Reihe von kleinen Tutorials, um dir den Start so einfach wie möglich zu machen. Für weitere Hilfe oder offene Fragen, schaue dir bitte die Guides auf der Curse Forge Seite an, sonst zögere nicht direkt zu fragen! Aber gut, genug Einführung, in diesem Einführungstutorial gehen wir die Grundlagen durch und du erstellst deinen ersten Zauber. Ich wünsche dir viel Spaß mit TRP3 Spellbook <3",
     TUTORIAL_WELCOME_TITLE = "Willkommen bei deinem Zauberbuch!",
+    TUTORIAL_WELCOME_LINK = "Einführungstutorial",
 
     TUTORIAL_WINDOWS_TEXT = "Minimiere das markierte Fenster mit - und klappe es wieder auf mit + . Sollten Fenster verschwinden oder anderweitige Probleme haben holst du sie in den Einstellungen über „Rundenfenster wiederherstellen“ zurück.",
     TUTORIAL_WINDOWS_TITLE = "Du siehst nichts?",

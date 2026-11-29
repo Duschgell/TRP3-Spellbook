@@ -1185,12 +1185,15 @@ addon.Localization.Register("frFR", {
     TIMED_HIDDEN_HELP = "Seule la cible voit l'effet. Elle peut le montrer à d'autres joueurs en leur envoyant son lien dans le chat. En combat, les MJ le voient aussi.",
 
     TIMED_IMPORT_GM_REQUIRED = "La version de Spellbook du MJ ne permet pas d'intégrer les effets actifs.",
+    TIMED_IMPORT_LONG_GM_REQUIRED = "Les effets auxquels il reste plus de 24 heures continuent. Le MJ a besoin d'une version plus récente de Spellbook pour les intégrer au combat.",
 
     TIMED_INCOMING = "%s. Cliquez sur le sort pour le consulter et l'accepter.",
 
     TIMED_INVALID = "Choisissez une amélioration ou un affaiblissement et une cible.",
+    TIMED_DURATION_INVALID = "Saisissez une durée de 1 à %d minutes entières.",
+    TIMED_DURATION_PEER_LIMIT = "La version de Spellbook de votre cible accepte jusqu'à %d minutes.",
 
-    TIMED_MINUTES = "Durée en minutes (1-1440)",
+    TIMED_MINUTES = "Durée en minutes (1-%d, %d jours max.)",
 
     TIMED_NO_ROUNDS = "Aucune durée en tours. Cet effet conserve sa durée restante en minutes pendant les scènes.",
 
@@ -1662,6 +1665,7 @@ addon.Localization.Register("frFR", {
 
     TUTORIAL_WELCOME_TEXT = "Merci d'avoir installé TRP3 Spellbook ! Cet addon offre pas mal de possibilités et peut sembler un peu intimidant au début. Quelques petits tutoriels sont donc là pour vous aider à démarrer. Pour aller plus loin ou trouver des réponses, consultez les guides sur la page CurseForge. Et n'hésitez pas à poser vos questions ! Mais assez de présentations : voyons les bases et créons votre premier sort. Amusez-vous bien avec TRP3 Spellbook <3",
     TUTORIAL_WELCOME_TITLE = "Bienvenue dans votre grimoire !",
+    TUTORIAL_WELCOME_LINK = "Tutoriel d'introduction",
 
     TUTORIAL_WINDOWS_TEXT = "Réduisez la fenêtre indiquée avec -, puis rouvrez-la avec +. Si des fenêtres disparaissent ou s'affichent mal, utilisez Restaurer les fenêtres dans les paramètres pour les retrouver.",
     TUTORIAL_WINDOWS_TITLE = "Vous ne voyez plus rien ?",
