@@ -275,7 +275,7 @@ local function requestUnknownPeer(playerID)
 end
 
 function addon.PlayerTooltip.Update(tooltip, playerID)
-    if not isTooltip(tooltip) then
+    if not isTooltip(tooltip) or tooltip.targetMode ~= "CHARACTER" then
         return false
     end
 
