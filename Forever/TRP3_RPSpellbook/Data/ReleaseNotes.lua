@@ -2,6 +2,11 @@ local _, addon = ...
 
 addon.ReleaseNotes = {}
 local releases = {
+    ["1.2.4"] = {
+        deDE = "- Hotfix: Einen Fehler behoben, bei dem Spellbook beim Hovern über Haustiere und Begleiter eine Fehlermeldung im Chat ausgelöst hat.",
+        enUS = "- Hotfix: Fixed a chat error when hovering over pets and companions.",
+        frFR = "- Hotfix : Correction d'une erreur dans le chat au survol des familiers et des compagnons.",
+    },
     ["1.2.3"] = {
         deDE = "- PopUp für das Tutorial entfernt. Stattdessen, Chatlink für das Tutorial, beim Einloggen, bis ihr das Einführungstutorial mit einem Charakter abgeschlossen habt.\n"
             .. "- Tutorials können nun jederzeit unterbrochen und später an dieser Stelle fortgesetzt werden. \n"
